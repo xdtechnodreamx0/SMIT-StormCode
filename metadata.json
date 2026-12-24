@@ -1,0 +1,6 @@
+{
+  "name": "Safar Saathi",
+  "description": "Karachi transit command center with interactive corridor map, PKR fare comparison, bilingual Urdu/Roman Urdu AI assistant, and photo hazard reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

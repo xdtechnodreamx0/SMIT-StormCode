@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.gitignore
+.playwright-cli
+.env
+.env.*
+!.env.example
+npm-debug.log*
+README.md
+public/assets/aistudio/Accounts_*.csv
+*.pdf
+*.csv
