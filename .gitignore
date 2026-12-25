@@ -7,3 +7,4 @@ coverage/
 !.env.example
 .playwright-cli/
 public/assets/aistudio/Accounts_*.csv
+.gmp_cache/

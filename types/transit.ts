@@ -166,3 +166,92 @@ export interface AnalyzePhotoResponse {
   source: AiSource;
   model: string;
 }
+
+export type TravelModeOption = 'DRIVING' | 'WALKING' | 'BICYCLING' | 'TRANSIT';
+
+export interface PlaceReviewItem {
+  authorName: string;
+  authorPhotoUrl?: string;
+  rating: number;
+  relativeTime?: string;
+  text: string;
+}
+
+export interface PlacePhotoItem {
+  url: string;
+  attributions?: string[];
+}
+
+export interface MapPlaceDetails {
+  id: string;
+  name: string;
+  address?: string;
+  editorialSummary?: string;
+  lat: number;
+  lng: number;
+  rating?: number;
+  userRatingCount?: number;
+  priceLevel?: string;
+  primaryTypeLabel?: string;
+  isOpen?: boolean | null;
+  weekdayDescriptions?: string[];
+  websiteUri?: string;
+  nationalPhoneNumber?: string;
+  googleMapsUri?: string;
+  photos: PlacePhotoItem[];
+  reviews: PlaceReviewItem[];
+  source: 'google_places' | 'karachi_stop' | 'dropped_pin';
+}
+
+export interface RouteWaypoint {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  address?: string;
+  placeId?: string;
+  stopId?: string;
+}
+
+export interface LiveRouteStep {
+  instruction: string;
+  distanceMeters: number;
+  durationMillis: number;
+  maneuver?: string;
+}
+
+export interface ComputedLiveRoute {
+  distanceMeters: number;
+  durationMillis: number;
+  travelMode: TravelModeOption;
+  path: Array<{ lat: number; lng: number }>;
+  steps: LiveRouteStep[];
+  legCount: number;
+}
+
+export interface NearbyStationItem {
+  id: string;
+  name: string;
+  area?: string;
+  lat: number;
+  lng: number;
+  distanceKm: number;
+  walkMins: number;
+  driveMins: number;
+  source: 'karachi_network' | 'google_places';
+  rating?: number;
+  modes?: TransitMode[];
+  stopId?: string;
+}
+
+export interface SavedPlaceItem {
+  id: string;
+  name: string;
+  address?: string;
+  lat: number;
+  lng: number;
+  rating?: number;
+  photoUrl?: string;
+  savedAt: string;
+}
+
