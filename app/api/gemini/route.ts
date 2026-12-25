@@ -24,13 +24,18 @@ const RequestSchema = z.discriminatedUnion('action', [
       .max(12)
       .optional(),
   }),
-  z.object({
-    action: z.literal('analyze_photo'),
-    imageBase64: z.string().min(50).max(1_800_000).optional(),
-    mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
-    note: z.string().max(400).optional(),
-    locationLabel: z.string().max(120).optional(),
-  }),
+  z
+    .object({
+      action: z.literal('analyze_photo'),
+      imageBase64: z.string().min(50).max(1_800_000).optional(),
+      mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+      note: z.string().max(400).optional(),
+      locationLabel: z.string().trim().max(120).optional(),
+    })
+    .refine(
+      (data) => !data.imageBase64 || Boolean(data.mimeType),
+      { message: 'mimeType is required when imageBase64 is provided.', path: ['mimeType'] }
+    ),
 ]);
 
 export async function POST(req: Request) {

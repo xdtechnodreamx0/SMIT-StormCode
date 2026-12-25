@@ -5,7 +5,7 @@ WORKDIR /app
 # 1. Install dependencies
 FROM base AS deps
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
 # 2. Build production bundle (GEMINI_API_KEY stays strictly runtime/secret, never baked into image)
 FROM base AS builder

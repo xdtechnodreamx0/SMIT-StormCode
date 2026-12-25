@@ -156,7 +156,7 @@ export function ChatDrawer({
             transition={{ duration: 0.18 }}
             onClick={() => onToggleOpen(true)}
             aria-label="Open Safar Saathi AI Assistant"
-            className="fixed right-5 bottom-[68px] z-[550] hidden items-center gap-2 rounded-full border border-accent/60 bg-elevated/95 px-4 py-2.5 text-xs font-semibold text-ink shadow-xl backdrop-blur-md transition-colors duration-150 hover:border-accent hover:bg-accent-tint lg:flex"
+            className="safar-card-3d fixed right-5 bottom-[68px] z-[550] hidden items-center gap-2 rounded-full border border-accent/60 bg-elevated/95 px-4 py-2.5 text-xs font-semibold text-ink backdrop-blur-md transition-colors duration-150 hover:border-accent hover:bg-accent-tint lg:flex"
           >
             <Sparkles className="h-4 w-4 text-accent" />
             <span className="whitespace-nowrap">Ask AI in Urdu / Roman Urdu</span>
@@ -173,7 +173,7 @@ export function ChatDrawer({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-            className="fixed inset-x-0 bottom-0 z-[700] flex h-[78vh] flex-col rounded-t-2xl border border-border-main bg-card shadow-2xl lg:inset-auto lg:right-5 lg:bottom-[68px] lg:h-[580px] lg:w-[400px] lg:rounded-2xl"
+            className="safar-card-3d fixed inset-x-0 bottom-0 z-[700] flex h-[78vh] flex-col rounded-t-2xl border border-border-main bg-card lg:inset-auto lg:right-5 lg:bottom-[68px] lg:h-[580px] lg:w-[400px] lg:rounded-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-2 border-b border-border-main px-4 py-3">
@@ -231,7 +231,7 @@ export function ChatDrawer({
             {/* Message stream */}
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
               {messages.length === 0 && (
-                <div className="rounded-xl border border-border-main bg-panel p-4 text-xs leading-relaxed text-ink-muted">
+                <div className="safar-well-3d rounded-xl border border-border-main bg-panel p-4 text-xs leading-relaxed text-ink-muted">
                   <p className="font-medium text-ink">
                     Ask for the fastest or cheapest route across Karachi.
                   </p>
@@ -297,7 +297,7 @@ export function ChatDrawer({
                               recommendedMode: msg.recommendedMode,
                             });
                           }}
-                          className="shrink-0 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90"
+                          className="safar-btn-primary-3d shrink-0 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90"
                         >
                           View Route
                         </button>
@@ -355,7 +355,7 @@ export function ChatDrawer({
                 type="submit"
                 disabled={sending || !input.trim()}
                 aria-label="Send message"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                className="safar-btn-primary-3d flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-4 w-4" />
               </button>

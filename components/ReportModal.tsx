@@ -162,7 +162,7 @@ export function ReportModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-            className="max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-2xl border border-border-main bg-card shadow-2xl"
+            className="safar-card-3d max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-2xl border border-border-main bg-card"
           >
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-3 border-b border-border-main px-5 py-4">
@@ -191,7 +191,7 @@ export function ReportModal({
 
             <div className="space-y-4 p-5">
               {/* Selected Pin Location */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-main bg-panel px-3.5 py-2.5 text-xs">
+              <div className="safar-well-3d flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-main bg-panel px-3.5 py-2.5 text-xs">
                 <div className="flex min-w-0 items-center gap-2 text-ink">
                   <MapPin className="h-4 w-4 shrink-0 text-bad" />
                   <div className="min-w-0">
@@ -285,7 +285,7 @@ export function ReportModal({
               )}
 
               {/* Auto-Tag Card (Editable by commuter) */}
-              <div className="rounded-xl border border-accent/30 bg-panel p-3.5">
+              <div className="safar-well-3d rounded-xl border border-accent/30 bg-panel p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                     <Sparkles className="h-3.5 w-3.5 text-accent" />
@@ -411,7 +411,7 @@ export function ReportModal({
               <button
                 type="submit"
                 disabled={analyzing}
-                className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="safar-btn-primary-3d rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 Submit Hazard Report
               </button>

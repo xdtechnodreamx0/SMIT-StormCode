@@ -62,7 +62,7 @@ export function PlaceDetailsSheet({
           animate={{ opacity: 1, x: 0, scale: 1 }}
           exit={{ opacity: 0, x: 28, scale: 0.98 }}
           transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-          className="fixed inset-x-3 bottom-16 z-[640] flex max-h-[72vh] flex-col overflow-hidden rounded-2xl border border-border-main bg-card/98 shadow-2xl backdrop-blur-md lg:absolute lg:inset-auto lg:top-16 lg:right-3 lg:bottom-auto lg:max-h-[calc(100%-84px)] lg:w-[368px]"
+          className="safar-card-3d fixed inset-x-3 bottom-16 z-[640] flex max-h-[72vh] flex-col overflow-hidden rounded-2xl border border-border-main bg-card/98 backdrop-blur-md lg:absolute lg:inset-auto lg:top-16 lg:right-3 lg:bottom-auto lg:max-h-[calc(100%-84px)] lg:w-[368px]"
         >
           {/* Close button over hero */}
           <button
@@ -229,7 +229,7 @@ export function PlaceDetailsSheet({
                 <button
                   type="button"
                   onClick={() => onSetDestination(place)}
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-accent px-2 py-2.5 text-[11px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
+                  className="safar-btn-primary-3d flex flex-col items-center justify-center gap-1 rounded-xl bg-accent px-2 py-2.5 text-[11px] font-semibold text-accent-ink transition-opacity hover:opacity-90"
                 >
                   <Navigation className="h-4 w-4" />
                   <span>Directions</span>

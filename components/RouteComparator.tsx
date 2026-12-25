@@ -5,23 +5,19 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeftRight,
   Bookmark,
-  Bus,
-  Car,
   CheckCircle2,
   ChevronDown,
   CloudRain,
   Flame,
   Leaf,
-  Navigation,
   Sun,
-  TrainFront,
-  Zap,
 } from 'lucide-react';
 import type {
   FilterMode,
   RouteComparisonResult,
   RouteOption,
 } from '@/types/transit';
+import { IsometricHubBadge } from './TransitEmblems';
 
 interface RouteComparatorProps {
   comparison: RouteComparisonResult;
@@ -35,18 +31,18 @@ interface RouteComparatorProps {
   compact?: boolean;
 }
 
-function ModeIcon({ mode }: { mode: RouteOption['mode'] }) {
+function ModeBadge({ mode }: { mode: RouteOption['mode'] }) {
   switch (mode) {
     case 'BRT':
-      return <TrainFront className="h-4 w-4 text-accent" />;
+      return <IsometricHubBadge code="BRT" color="var(--ss-accent)" size="sm" />;
     case 'PeoplesBus':
-      return <Bus className="h-4 w-4 text-ok" />;
+      return <IsometricHubBadge code="BUS" color="var(--ss-ok)" size="sm" />;
     case 'Rickshaw':
-      return <Navigation className="h-4 w-4 text-warn" />;
+      return <IsometricHubBadge code="AUTO" color="var(--ss-warn)" size="sm" />;
     case 'RideHail':
-      return <Car className="h-4 w-4 text-accent" />;
+      return <IsometricHubBadge code="RIDE" color="#38bdf8" size="sm" />;
     default:
-      return <Zap className="h-4 w-4 text-ink-muted" />;
+      return <IsometricHubBadge code="KHI" color="var(--ss-border-strong)" size="sm" />;
   }
 }
 
@@ -182,21 +178,21 @@ export function RouteComparator({
               transition={{ duration: 0.22, delay: index * 0.04 }}
               className={`rounded-xl border transition-colors duration-150 ${
                 isSelected
-                  ? 'border-accent bg-accent-tint/65 shadow-sm'
-                  : 'border-border-main bg-card hover:border-border-strong hover:bg-elevated'
+                  ? 'safar-card-3d-active border-accent bg-accent-tint/70'
+                  : 'safar-card-3d border-border-main bg-card hover:border-border-strong hover:bg-elevated'
               }`}
             >
               <button
                 type="button"
                 onClick={() => onSelectRoute(opt.id)}
                 aria-pressed={isSelected}
-                className="w-full p-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className={`w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  compact ? 'px-2.5 py-2' : 'p-2.5'
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border-main bg-canvas">
-                      <ModeIcon mode={opt.mode} />
-                    </span>
+                    <ModeBadge mode={opt.mode} />
                     <span className="truncate text-[13px] font-semibold text-ink">
                       {opt.name}
                     </span>
@@ -341,7 +337,7 @@ export function RouteComparator({
 
       {/* Footer Distance, CO2 Saved & Complete Trip trigger */}
       <div className="mt-2 border-t border-border-main pt-2.5">
-        <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+        <div className="safar-well-3d flex items-center justify-between gap-2 rounded-lg border border-border-main bg-card px-2.5 py-1.5 text-xs text-ink-muted">
           <span className="font-mono tabular-nums">
             Distance: <strong className="text-ink">{comparison.distanceKm.toFixed(1)} km</strong>
           </span>
@@ -354,7 +350,7 @@ export function RouteComparator({
         <button
           type="button"
           onClick={() => onCompleteTrip(selectedOption)}
-          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-ink transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="safar-btn-primary-3d mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-ink transition-opacity duration-150 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <CheckCircle2 className="h-4 w-4" />
           <span>Complete Trip Summary</span>

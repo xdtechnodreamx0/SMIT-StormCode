@@ -566,7 +566,7 @@ export default function TransitMap(props: TransitMapProps) {
       )}
 
       {/* Compact legend overlay (desktop bottom-left of map) */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[450] hidden items-center gap-4 rounded-xl border border-border-main bg-panel/90 px-3.5 py-2 text-xs text-ink-muted shadow-md backdrop-blur-sm sm:flex">
+      <div className="safar-card-3d pointer-events-none absolute bottom-3 left-3 z-[450] hidden items-center gap-4 rounded-xl border border-border-main bg-panel/90 px-3.5 py-2 text-xs text-ink-muted backdrop-blur-sm sm:flex">
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-4 rounded bg-accent" />
           BRT Green Line

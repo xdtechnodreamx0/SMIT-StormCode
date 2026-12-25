@@ -27,7 +27,7 @@ export function LiveTicker({ corridors, hazards, condition }: LiveTickerProps) {
   return (
     <div
       aria-label="Live transit updates"
-      className="relative hidden h-9 shrink-0 items-center overflow-hidden border-t border-border-main bg-panel transition-colors duration-200 lg:flex"
+      className="relative hidden h-9 shrink-0 items-center overflow-hidden border-t border-border-main bg-panel shadow-[inset_0_1px_0_var(--ss-edge-specular)] transition-colors duration-200 lg:flex"
     >
       <div className="relative z-20 flex h-full shrink-0 items-center gap-2 border-r border-border-main bg-panel px-4 text-xs font-semibold text-ok">
         <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />

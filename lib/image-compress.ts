@@ -6,8 +6,15 @@ export interface CompressedImage {
 }
 
 export async function compressHazardImage(file: File): Promise<CompressedImage> {
+  if (file.size === 0) {
+    throw new Error('Selected image file is empty.');
+  }
   const bitmap = await createImageBitmap(file);
   try {
+    if (bitmap.width <= 0 || bitmap.height <= 0) {
+      throw new Error('Image has invalid dimensions.');
+    }
+
     const encode = (maxW: number, quality: number): string => {
       const scale = Math.min(1, maxW / bitmap.width);
       const canvas = document.createElement('canvas');
@@ -21,9 +28,16 @@ export async function compressHazardImage(file: File): Promise<CompressedImage> 
       return canvas.toDataURL('image/jpeg', quality);
     };
 
-    const apiDataUrl = encode(1024, 0.72);
+    let apiDataUrl = encode(1024, 0.72);
+    let apiBase64 = apiDataUrl.replace(/^data:image\/jpeg;base64,/, '');
+
+    // Step down resolution/quality if a dense photo stays larger than ~1.35 MB base64
+    if (apiBase64.length > 1_350_000) {
+      apiDataUrl = encode(860, 0.6);
+      apiBase64 = apiDataUrl.replace(/^data:image\/jpeg;base64,/, '');
+    }
+
     const thumbDataUrl = encode(280, 0.55);
-    const apiBase64 = apiDataUrl.replace(/^data:image\/jpeg;base64,/, '');
 
     return {
       apiBase64,

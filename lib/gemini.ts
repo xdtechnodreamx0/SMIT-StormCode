@@ -11,6 +11,7 @@ import type {
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const STOP_IDS = KARACHI_STOPS.map((s) => s.id);
 const STOP_ID_SET = new Set(STOP_IDS);
+const VALID_ROUTE_IDS = new Set(['opt-brt', 'opt-peoples', 'opt-rickshaw', 'opt-ridehail']);
 
 function getClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -101,13 +102,38 @@ const photoJsonSchema = {
   required: ['category', 'severity', 'aiSummary', 'confidence'],
 };
 
-async function withTimeout<T>(promise: Promise<T>, ms = 12_000): Promise<T> {
+function safeParseJson(rawText: string): unknown {
+  const trimmed = rawText.trim();
+  if (!trimmed) return {};
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    if (fenced) {
+      return JSON.parse(fenced[1]);
+    }
+    const obj = trimmed.match(/\{[\s\S]*\}/);
+    if (obj) {
+      return JSON.parse(obj[0]);
+    }
+    throw new Error('Invalid JSON returned by model');
+  }
+}
+
+async function withAbortTimeout<T>(
+  fn: (signal: AbortSignal) => Promise<T>,
+  ms = 12_000
+): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      promise,
+      fn(controller.signal),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error('Gemini request timed out'));
+        }, ms);
       }),
     ]);
   } finally {
@@ -123,32 +149,35 @@ export async function runChatRoute(
   if (!ai) return fallbackChatRoute(message);
 
   try {
-    const interaction = await withTimeout(
-      ai.interactions.create({
-        model: MODEL,
-        system_instruction:
-          'You are Safar Saathi, a Karachi public transit assistant. Always match the user language and script: ' +
-          'if the user writes in Urdu script or asks for Urdu (اردو / Urdu mein), reply strictly in Urdu script (اردو رسم الخط), never Roman Urdu. ' +
-          'If they write in Roman Urdu, reply in Roman Urdu. If they write in English, reply in English. ' +
-          'Recommend the best transit option using verified fares: Green Line BRT PKR 15–55 (dedicated track, 0% jam penalty), ' +
-          'Peoples Bus Red/EV PKR 80 (<=15 km) or PKR 120 (>15 km) and Pink Bus PKR 50 flat (women-only), ' +
-          'Auto Rickshaw base PKR 100 + PKR 22–32/km, Ride-Hail Bike ~PKR 20–26/km & Car ~PKR 48–62/km. ' +
-          'Use only valid stop IDs from the provided list.',
-        input: `${context}\n\nCommuter question: ${message}`,
-        generation_config: {
-          thinking_level: 'minimal',
+    const interaction = await withAbortTimeout((signal) =>
+      ai.interactions.create(
+        {
+          model: MODEL,
+          system_instruction:
+            'You are Safar Saathi, a Karachi public transit assistant. Always match the user language and script: ' +
+            'if the user writes in Urdu script or asks for Urdu (اردو / Urdu mein), reply strictly in Urdu script (اردو رسم الخط), never Roman Urdu. ' +
+            'If they write in Roman Urdu, reply in Roman Urdu. If they write in English, reply in English. ' +
+            'Recommend the best transit option using verified fares: Green Line BRT PKR 15–55 (dedicated track, 0% jam penalty), ' +
+            'Peoples Bus Red/EV PKR 80 (<=15 km) or PKR 120 (>15 km) and Pink Bus PKR 50 flat (women-only), ' +
+            'Auto Rickshaw base PKR 100 + PKR 22–32/km, Ride-Hail Bike ~PKR 20–26/km & Car ~PKR 48–62/km. ' +
+            'Use only valid stop IDs from the provided list.',
+          input: `${context}\n\nCommuter question: ${message}`,
+          generation_config: {
+            thinking_level: 'minimal',
+          },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: chatJsonSchema,
+          },
+          store: false,
         },
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: chatJsonSchema,
-        },
-        store: false,
-      })
+        { signal }
+      )
     );
 
     const rawText = interaction.output_text?.trim() || '{}';
-    const parsed = ChatOutputSchema.safeParse(JSON.parse(rawText));
+    const parsed = ChatOutputSchema.safeParse(safeParseJson(rawText));
     if (!parsed.success) return fallbackChatRoute(message);
 
     const originStopId =
@@ -159,13 +188,17 @@ export async function runChatRoute(
       parsed.data.destinationStopId && STOP_ID_SET.has(parsed.data.destinationStopId)
         ? parsed.data.destinationStopId
         : null;
+    const recommendedRouteId =
+      parsed.data.recommendedRouteId && VALID_ROUTE_IDS.has(parsed.data.recommendedRouteId)
+        ? parsed.data.recommendedRouteId
+        : 'opt-brt';
 
     return {
       reply: parsed.data.reply,
       language: parsed.data.language,
       originStopId,
       destinationStopId,
-      recommendedRouteId: parsed.data.recommendedRouteId ?? 'opt-brt',
+      recommendedRouteId,
       recommendedMode: parsed.data.recommendedMode ?? 'BRT',
       source: 'gemini_live',
       model: MODEL,
@@ -204,24 +237,27 @@ export async function runAnalyzePhoto(
       text: `Classify this Karachi road/transit hazard report for commuters. Location: "${locationLabel || 'Karachi corridor'}". Commuter note: "${note || 'None'}".`,
     });
 
-    const interaction = await withTimeout(
-      ai.interactions.create({
-        model: MODEL,
-        input: contentBlocks,
-        generation_config: {
-          thinking_level: 'minimal',
+    const interaction = await withAbortTimeout((signal) =>
+      ai.interactions.create(
+        {
+          model: MODEL,
+          input: contentBlocks,
+          generation_config: {
+            thinking_level: 'minimal',
+          },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: photoJsonSchema,
+          },
+          store: false,
         },
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: photoJsonSchema,
-        },
-        store: false,
-      })
+        { signal }
+      )
     );
 
     const rawText = interaction.output_text?.trim() || '{}';
-    const parsed = PhotoOutputSchema.safeParse(JSON.parse(rawText));
+    const parsed = PhotoOutputSchema.safeParse(safeParseJson(rawText));
     if (!parsed.success) return fallbackPhoto(note, locationLabel);
 
     return {

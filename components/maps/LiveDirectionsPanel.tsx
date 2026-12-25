@@ -83,7 +83,7 @@ export function LiveDirectionsPanel({
       <div
         role="group"
         aria-label="Travel mode"
-        className="grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-border-main bg-card p-1"
+        className="safar-well-3d grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-border-main bg-card p-1"
       >
         {TRAVEL_MODES.map((m) => {
           const Icon = m.icon;
@@ -114,7 +114,7 @@ export function LiveDirectionsPanel({
 
       {/* Waypoint Stack (A -> Stops -> B) */}
       <div className="mt-2.5 flex-1 space-y-2 overflow-y-auto pr-0.5">
-        <div className="space-y-1.5 rounded-xl border border-border-main bg-card p-2.5">
+        <div className="safar-card-3d space-y-1.5 rounded-xl border border-border-main bg-card p-2.5">
           {/* Origin (A) */}
           <div className="flex items-center gap-2">
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink">
@@ -297,7 +297,7 @@ export function LiveDirectionsPanel({
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-2.5 rounded-xl border border-accent/40 bg-card p-3"
+            className="safar-card-3d-active space-y-2.5 rounded-xl border border-accent/40 bg-card p-3"
           >
             <div className="flex items-baseline justify-between gap-2">
               <div>
@@ -322,7 +322,7 @@ export function LiveDirectionsPanel({
             <button
               type="button"
               onClick={onStartNavigation}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-bold text-accent-ink shadow-md transition-opacity hover:opacity-90"
+              className="safar-btn-primary-3d flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-bold text-accent-ink transition-opacity hover:opacity-90"
             >
               <Play className="h-4 w-4" fill="currentColor" />
               <span>Start Live Navigation</span>

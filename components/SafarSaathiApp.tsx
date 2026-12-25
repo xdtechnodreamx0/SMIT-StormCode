@@ -52,6 +52,7 @@ import { OutroModal } from './OutroModal';
 import { ReportModal } from './ReportModal';
 import { RouteComparator } from './RouteComparator';
 import { TopNav } from './TopNav';
+import { IsometricHubBadge } from './TransitEmblems';
 import { TransitMapClient } from './TransitMapClient';
 import { GlobalSearchBar } from './maps/GlobalSearchBar';
 import { GoogleMapsProvider } from './maps/GoogleMapsProvider';
@@ -823,21 +824,20 @@ export function SafarSaathiApp({ googleMapsApiKey = '' }: SafarSaathiAppProps) {
             key={c.id}
             className={`rounded-xl border p-3 text-xs transition-colors ${
               active
-                ? 'border-accent bg-accent-tint/60'
-                : 'border-border-main bg-card hover:border-border-strong'
+                ? 'safar-card-3d-active border-accent bg-accent-tint/60'
+                : 'safar-card-3d border-border-main bg-card hover:border-border-strong'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className="h-3 w-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: c.color }}
-                />
-                <span className="truncate font-semibold text-ink">{c.name}</span>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <IsometricHubBadge code={c.shortCode} color={c.color} size="sm" />
+                <div className="min-w-0">
+                  <span className="block truncate font-semibold text-ink">{c.name}</span>
+                  <span className="font-mono text-[10px] tabular-nums text-ink-muted">
+                    {c.stopIds.length} stops · ~{condition === 'rain' ? c.baseHeadwayMins + 3 : c.baseHeadwayMins}m headway
+                  </span>
+                </div>
               </div>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-muted">
-                ~{condition === 'rain' ? c.baseHeadwayMins + 3 : c.baseHeadwayMins}m
-              </span>
             </div>
             {c.corridorNote && (
               <p className="mt-1 text-[11px] leading-snug text-ink-muted">
@@ -1114,6 +1114,9 @@ export function SafarSaathiApp({ googleMapsApiKey = '' }: SafarSaathiAppProps) {
             onFilterChange={handleFilterChange}
             onConditionChange={setCondition}
             onReplayIntro={handleReplayIntro}
+            onOpenSummary={() => {
+              if (selectedRoute) handleCompleteTrip(selectedRoute);
+            }}
             onOpenReport={openReportAtOrigin}
             onOpenAlerts={() => {
               setAlertsOpen((prev) => !prev);

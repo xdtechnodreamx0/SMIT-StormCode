@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Bell,
+  CheckCircle2,
   CloudRain,
   Flame,
   Moon,
@@ -71,6 +72,7 @@ interface TopNavProps {
   onFilterChange: (filter: FilterMode) => void;
   onConditionChange: (mode: ConditionMode) => void;
   onReplayIntro: () => void;
+  onOpenSummary: () => void;
   onOpenReport: () => void;
   onOpenAlerts: () => void;
 }
@@ -122,6 +124,7 @@ export function TopNav({
   onFilterChange,
   onConditionChange,
   onReplayIntro,
+  onOpenSummary,
   onOpenReport,
   onOpenAlerts,
 }: TopNavProps) {
@@ -145,7 +148,7 @@ export function TopNav({
             id="origin-desktop"
             value={originId}
             onChange={(e) => onOriginChange(e.target.value)}
-            className="max-w-[132px] cursor-pointer truncate rounded-lg bg-transparent px-1.5 py-1 text-xs font-medium text-ink focus:bg-elevated focus:outline-none xl:max-w-[152px]"
+            className="max-w-[96px] cursor-pointer truncate rounded-lg bg-transparent px-1 py-1 text-xs font-medium text-ink focus:bg-elevated focus:outline-none xl:max-w-[140px] 2xl:max-w-[164px]"
           >
             {stops.map((s) => (
               <option key={s.id} value={s.id} className="bg-card text-ink">
@@ -171,7 +174,7 @@ export function TopNav({
             id="dest-desktop"
             value={destinationId}
             onChange={(e) => onDestinationChange(e.target.value)}
-            className="max-w-[132px] cursor-pointer truncate rounded-lg bg-transparent px-1.5 py-1 text-xs font-medium text-ink focus:bg-elevated focus:outline-none xl:max-w-[152px]"
+            className="max-w-[96px] cursor-pointer truncate rounded-lg bg-transparent px-1 py-1 text-xs font-medium text-ink focus:bg-elevated focus:outline-none xl:max-w-[140px] 2xl:max-w-[164px]"
           >
             {stops.map((s) => (
               <option key={s.id} value={s.id} className="bg-card text-ink">
@@ -260,19 +263,32 @@ export function TopNav({
           </button>
           <button
             type="button"
+            onClick={onOpenSummary}
+            aria-label="Open trip summary"
+            title="Open trip summary"
+            className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-ok/40 bg-ok-tint/65 px-2.5 text-xs font-medium text-ok-text transition-colors hover:bg-ok hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ok"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Summary</span>
+          </button>
+          <button
+            type="button"
             onClick={onOpenAlerts}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-main bg-elevated px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:border-border-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label={`View ${hazardCount} alerts`}
+            className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-border-main bg-elevated px-2 py-1.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:border-border-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent xl:gap-1.5 xl:px-2.5"
           >
             <Bell className="h-3.5 w-3.5 text-ok" />
-            <span className="tabular-nums">{hazardCount} Alerts</span>
+            <span className="tabular-nums xl:hidden">{hazardCount}</span>
+            <span className="hidden tabular-nums xl:inline">{hazardCount} Alerts</span>
           </button>
           <button
             type="button"
             onClick={onOpenReport}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-warn/45 bg-warn-tint px-3 py-1.5 text-xs font-semibold text-warn-text transition-colors duration-150 hover:bg-warn hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn"
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-warn/45 bg-warn-tint px-2.5 py-1.5 text-xs font-semibold text-warn-text transition-colors duration-150 hover:bg-warn hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn xl:px-3"
           >
             <AlertTriangle className="h-3.5 w-3.5" />
-            <span>Report Hazard</span>
+            <span className="xl:hidden">Report</span>
+            <span className="hidden xl:inline">Report Hazard</span>
           </button>
         </div>
       </div>
@@ -294,6 +310,14 @@ export function TopNav({
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-main bg-elevated text-ink-muted"
             >
               <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSummary}
+              aria-label="Open trip summary"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-ok/40 bg-ok-tint/65 text-ok-text"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
