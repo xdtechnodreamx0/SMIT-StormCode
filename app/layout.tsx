@@ -34,11 +34,11 @@ const notoArabic = Noto_Sans_Arabic({
 export const metadata: Metadata = {
   title: 'Safar Saathi — Karachi Transit Companion',
   description:
-    'Dark-mode Karachi transit command center combining Green Line BRT & Peoples Bus maps, PKR fare comparison, bilingual Urdu/Roman Urdu AI chat, and photo hazard reporting.',
+    'Interactive Karachi transit companion combining Green Line BRT & Peoples Bus maps, Day/Night/Rain/Rush modes, PKR fare comparison, bilingual Urdu/Roman Urdu AI chat, and photo hazard reporting.',
   openGraph: {
     title: 'Safar Saathi — Karachi Transit Companion',
     description:
-      'Dark-mode Karachi transit command center combining Green Line BRT & Peoples Bus maps, PKR fare comparison, bilingual Urdu/Roman Urdu AI chat, and photo hazard reporting.',
+      'Compare Green Line BRT, Peoples Bus, Rickshaw, and Ride-Hail fares across Karachi with live condition modes and Urdu/Roman Urdu AI routing.',
     type: 'website',
   },
   twitter: {
@@ -53,11 +53,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`dark ${alata.variable} ${instrumentSans.variable} ${redHatMono.variable} ${notoArabic.variable}`}
+      data-theme="night"
+      className={`${alata.variable} ${instrumentSans.variable} ${redHatMono.variable} ${notoArabic.variable}`}
     >
       <body
         suppressHydrationWarning
-        className="bg-[#0b1120] font-sans text-[#eef0ff] antialiased selection:bg-[#06b6d4]/30 selection:text-[#acedff]"
+        className="bg-canvas font-sans text-ink antialiased selection:bg-accent/30 selection:text-ink"
       >
         {children}
       </body>

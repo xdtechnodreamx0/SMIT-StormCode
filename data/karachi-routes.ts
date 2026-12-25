@@ -1,4 +1,5 @@
 import type {
+  ConditionMode,
   DelayStatus,
   HazardReport,
   RouteComparisonResult,
@@ -210,6 +211,13 @@ function coordsFor(stopIds: string[]): [number, number][] {
     .map((s) => [s.lat, s.lng]);
 }
 
+function namesFor(stopIds: string[]): string[] {
+  return stopIds
+    .map((id) => STOP_BY_ID.get(id))
+    .filter((s): s is TransitStop => Boolean(s))
+    .map((s) => s.name.split('(')[0].trim());
+}
+
 export const KARACHI_CORRIDORS: TransitCorridor[] = [
   {
     id: 'GL-BRT',
@@ -236,7 +244,7 @@ export const KARACHI_CORRIDORS: TransitCorridor[] = [
       'numaish',
     ]),
     baseHeadwayMins: 4,
-    corridorNote: 'Dedicated elevated/median track — immune to outer-lane traffic jams',
+    corridorNote: 'Dedicated elevated/median track — immune to outer-lane jams & light waterlogging',
   },
   {
     id: 'OL-BRT',
@@ -326,6 +334,7 @@ export const SEEDED_HAZARDS: HazardReport[] = [
     timestamp: '2026-12-24T13:45:00.000Z',
     locationLabel: 'Lasbela Chowk',
     isSeeded: true,
+    confirmations: 4,
   },
   {
     id: 'hz-gurumandir',
@@ -338,6 +347,7 @@ export const SEEDED_HAZARDS: HazardReport[] = [
     timestamp: '2026-12-24T13:30:00.000Z',
     locationLabel: 'Guru Mandir / Patel Para',
     isSeeded: true,
+    confirmations: 9,
   },
   {
     id: 'hz-nipa',
@@ -350,6 +360,7 @@ export const SEEDED_HAZARDS: HazardReport[] = [
     timestamp: '2026-12-24T13:55:00.000Z',
     locationLabel: 'NIPA Chowrangi',
     isSeeded: true,
+    confirmations: 3,
   },
   {
     id: 'hz-saddar',
@@ -362,8 +373,49 @@ export const SEEDED_HAZARDS: HazardReport[] = [
     timestamp: '2026-12-24T14:00:00.000Z',
     locationLabel: 'Empress Market, Saddar',
     isSeeded: true,
+    confirmations: 6,
   },
 ];
+
+export const CONDITION_META: Record<
+  ConditionMode,
+  {
+    label: string;
+    shortLabel: string;
+    surgeMultiplier: number;
+    surfaceDelayBoost: number;
+    notice?: string;
+  }
+> = {
+  night: {
+    label: 'Night Ops',
+    shortLabel: 'Night',
+    surgeMultiplier: 1.0,
+    surfaceDelayBoost: 0,
+    notice: undefined,
+  },
+  day: {
+    label: 'Day Mode',
+    shortLabel: 'Day',
+    surgeMultiplier: 1.05,
+    surfaceDelayBoost: 0.06,
+    notice: 'Midday daylight traffic — steady headways across main BRT & Peoples Bus loops.',
+  },
+  rain: {
+    label: 'Rain Alert',
+    shortLabel: 'Rain',
+    surgeMultiplier: 1.45,
+    surfaceDelayBoost: 0.35,
+    notice: 'Monsoon rain mode: +35% surface road slowdown & 1.45× ride-hail surge. Prefer elevated Green Line BRT.',
+  },
+  rush: {
+    label: 'Rush Hour',
+    shortLabel: 'Rush',
+    surgeMultiplier: 1.3,
+    surfaceDelayBoost: 0.28,
+    notice: 'Peak evening rush: heavy congestion at Saddar, Lasbela & NIPA. 1.3× ride-hail surge active.',
+  },
+};
 
 export function haversineKm(a: [number, number], b: [number, number]): number {
   const R = 6371;
@@ -390,19 +442,22 @@ export function calculatePeoplesBusFare(km: number): [number, number] {
   return km <= 15 ? [50, 80] : [50, 120];
 }
 
-export function calculateRickshawFare(km: number): [number, number] {
-  const low = Math.round(100 + km * 22);
-  const high = Math.round(100 + km * 32);
+export function calculateRickshawFare(km: number, surge = 1): [number, number] {
+  const low = Math.round((100 + km * 22) * surge);
+  const high = Math.round((100 + km * 32) * surge);
   return [low, high];
 }
 
-export function calculateRideHailFares(km: number): {
+export function calculateRideHailFares(
+  km: number,
+  surge = 1
+): {
   bikeFarePkr: number;
   carFarePkr: number;
 } {
   return {
-    bikeFarePkr: Math.round(km * 23),
-    carFarePkr: Math.round(km * 55),
+    bikeFarePkr: Math.round(km * 23 * surge),
+    carFarePkr: Math.round(km * 55 * surge),
   };
 }
 
@@ -425,20 +480,21 @@ export function distanceToSegmentKm(
   return haversineKm(point, [ay + t * dy, ax + t * dx]);
 }
 
-function buildTransitPolyline(origin: TransitStop, destination: TransitStop): {
+function buildTransitPath(origin: TransitStop, destination: TransitStop): {
+  stopIds: string[];
   coords: [number, number][];
   corridorIds: string[];
   transfers: number;
 } {
   if (origin.id === destination.id) {
     return {
+      stopIds: [origin.id],
       coords: [[origin.lat, origin.lng]],
       corridorIds: [],
       transfers: 0,
     };
   }
 
-  // BFS over our verified stop graph so highlighted routes snap to real corridors.
   const adjacency = new Map<string, Array<{ nextId: string; corridorId: string }>>();
   for (const corridor of KARACHI_CORRIDORS) {
     for (let i = 0; i < corridor.stopIds.length - 1; i++) {
@@ -499,7 +555,10 @@ function buildTransitPolyline(origin: TransitStop, destination: TransitStop): {
       queue.push({
         stopId: nextId,
         path: [...current.path, nextId],
-        corridors: lastCorridor === corridorId ? current.corridors : [...current.corridors, corridorId],
+        corridors:
+          lastCorridor === corridorId
+            ? current.corridors
+            : [...current.corridors, corridorId],
         transfers: nextTransfers,
       });
     }
@@ -507,6 +566,7 @@ function buildTransitPolyline(origin: TransitStop, destination: TransitStop): {
 
   if (best) {
     return {
+      stopIds: best.path,
       coords: coordsFor(best.path),
       corridorIds: Array.from(new Set(best.corridors)),
       transfers: best.transfers,
@@ -514,6 +574,7 @@ function buildTransitPolyline(origin: TransitStop, destination: TransitStop): {
   }
 
   return {
+    stopIds: [origin.id, destination.id],
     coords: [
       [origin.lat, origin.lng],
       [destination.lat, destination.lng],
@@ -537,27 +598,26 @@ function findDirectCorridor(
   return null;
 }
 
-function corridorSegmentCoords(
+function corridorSegmentStops(
   corridor: TransitCorridor,
   originId: string,
   destId: string
-): [number, number][] {
+): string[] {
   const i = corridor.stopIds.indexOf(originId);
   const j = corridor.stopIds.indexOf(destId);
-  if (i === -1 || j === -1) return corridor.polyline;
-  const slice =
-    i <= j
-      ? corridor.stopIds.slice(i, j + 1)
-      : corridor.stopIds.slice(j, i + 1).reverse();
-  return coordsFor(slice);
+  if (i === -1 || j === -1) return corridor.stopIds;
+  return i <= j
+    ? corridor.stopIds.slice(i, j + 1)
+    : corridor.stopIds.slice(j, i + 1).reverse();
 }
 
 function computeHazardImpact(
   polyline: [number, number][],
-  hazards: HazardReport[]
+  hazards: HazardReport[],
+  conditionBoost: number
 ): { nearHazards: HazardReport[]; penaltyRatio: number; delayStatus: DelayStatus } {
   const nearHazards: HazardReport[] = [];
-  let penaltyRatio = 0;
+  let penaltyRatio = conditionBoost;
 
   for (const hazard of hazards) {
     let minDist = Infinity;
@@ -573,12 +633,13 @@ function computeHazardImpact(
       nearHazards.push(hazard);
       const sevWeight =
         hazard.severity === 'High' ? 0.22 : hazard.severity === 'Medium' ? 0.12 : 0.05;
-      const catBoost = hazard.category === 'Waterlogging' || hazard.category === 'Roadblock' ? 0.08 : 0;
+      const catBoost =
+        hazard.category === 'Waterlogging' || hazard.category === 'Roadblock' ? 0.08 : 0;
       penaltyRatio += sevWeight + catBoost;
     }
   }
 
-  const capped = Math.min(0.55, penaltyRatio);
+  const capped = Math.min(0.75, penaltyRatio);
   const delayStatus: DelayStatus =
     capped >= 0.25 ? 'Delayed' : capped >= 0.09 ? 'Moderate Delay' : 'On Time';
 
@@ -602,26 +663,33 @@ function buildDirectRoadPolyline(
 export function compareRoutes(
   originId: string,
   destinationId: string,
-  hazards: HazardReport[] = SEEDED_HAZARDS
+  hazards: HazardReport[] = SEEDED_HAZARDS,
+  condition: ConditionMode = 'night'
 ): RouteComparisonResult {
   const origin = STOP_BY_ID.get(originId) ?? getStopById('nazimabad-1')!;
   const destination = STOP_BY_ID.get(destinationId) ?? getStopById('saddar')!;
+  const meta = CONDITION_META[condition];
 
   const roadKm = estimateRoadKm([origin.lat, origin.lng], [destination.lat, destination.lng]);
-  const graphPath = buildTransitPolyline(origin, destination);
-  const roadHazard = computeHazardImpact(graphPath.coords, hazards);
+  const graphPath = buildTransitPath(origin, destination);
+  const roadHazard = computeHazardImpact(graphPath.coords, hazards, meta.surfaceDelayBoost);
 
   // 1. Green Line BRT (+ feeder if endpoint isn't directly on GL-BRT)
   const glDirect = findDirectCorridor(origin.id, destination.id, 'BRT');
-  const glCoords = glDirect
-    ? corridorSegmentCoords(glDirect, origin.id, destination.id)
-    : graphPath.coords;
+  const glStopIds = glDirect
+    ? corridorSegmentStops(glDirect, origin.id, destination.id)
+    : graphPath.stopIds;
+  const glCoords = coordsFor(glStopIds);
   const glCorridors = glDirect
     ? [glDirect.id]
     : graphPath.corridorIds.includes('GL-BRT')
       ? graphPath.corridorIds
       : ['GL-BRT', ...graphPath.corridorIds.slice(0, 1)];
-  const brtBaseMins = Math.max(8, Math.round((roadKm / 26) * 60 + (glDirect ? 4 : 9)));
+  const brtRainBuffer = condition === 'rain' ? 2 : condition === 'rush' ? 1 : 0;
+  const brtBaseMins = Math.max(
+    8,
+    Math.round((roadKm / 26) * 60 + (glDirect ? 4 : 9)) + brtRainBuffer
+  );
   const brtFare = calculateBrtFare(roadKm);
   const brtTransfers = glDirect ? 0 : Math.max(1, graphPath.transfers);
   const brtOption: RouteOption = {
@@ -631,29 +699,33 @@ export function compareRoutes(
     subtitle: glDirect
       ? 'Dedicated track · Breeze card or ticket'
       : `Transfer via ${glCorridors.includes('GL-BRT') ? 'Numaish / Board Office' : 'feeder'}`,
-    estimatedMinutes: brtBaseMins, // 0% jam penalty on dedicated lane
+    estimatedMinutes: brtBaseMins, // 0% surface jam penalty
     farePkrRange: brtFare,
     transfers: brtTransfers,
     delayStatus: 'On Time',
     coordinates: glCoords,
     badge: 'Best Value',
     corridorIds: glCorridors,
-    frequencyLabel: 'Every 4–6 mins',
+    stopIds: glStopIds,
+    stopNames: namesFor(glStopIds),
+    frequencyLabel: condition === 'rush' ? 'Every 3–5 mins' : 'Every 4–6 mins',
     distanceKm: roadKm,
-    fareNote: 'Distance-based PKR 15–55 · 0% jam penalty',
+    fareNote: 'Distance-based PKR 15–55 · Dedicated elevated lane',
+    reliabilityScore: 96,
   };
 
   // 2. Peoples Bus / Pink Bus
   const pbDirect = findDirectCorridor(origin.id, destination.id, 'PeoplesBus');
-  const pbCoords = pbDirect
-    ? corridorSegmentCoords(pbDirect, origin.id, destination.id)
-    : graphPath.coords;
+  const pbStopIds = pbDirect
+    ? corridorSegmentStops(pbDirect, origin.id, destination.id)
+    : graphPath.stopIds;
+  const pbCoords = coordsFor(pbStopIds);
   const pbCorridors = pbDirect
     ? [pbDirect.id]
     : graphPath.corridorIds.filter((c) => c.startsWith('R')).length > 0
       ? graphPath.corridorIds
       : ['R4'];
-  const pbHazard = computeHazardImpact(pbCoords, hazards);
+  const pbHazard = computeHazardImpact(pbCoords, hazards, meta.surfaceDelayBoost);
   const pbBaseMins = Math.round((roadKm / 18) * 60 + (pbDirect ? 5 : 10));
   const pbMins = Math.round(pbBaseMins * (1 + pbHazard.penaltyRatio * 0.65));
   const pbFare = calculatePeoplesBusFare(roadKm);
@@ -670,38 +742,65 @@ export function compareRoutes(
     coordinates: pbCoords,
     badge: pbDirect ? '0 Transfers' : 'Pink Bus Option',
     corridorIds: pbCorridors,
-    frequencyLabel: 'Every 8–10 mins',
+    stopIds: pbStopIds,
+    stopNames: namesFor(pbStopIds),
+    frequencyLabel: condition === 'rain' ? 'Every 12–16 mins' : 'Every 8–10 mins',
     distanceKm: roadKm,
     fareNote: `Regular PKR ${pbFare[1]} (${roadKm <= 15 ? '≤15 km' : '>15 km'}) · Pink Bus PKR 50`,
+    reliabilityScore: condition === 'rain' ? 68 : 82,
   };
 
   // 3. Auto Rickshaw / Bykea
   const rickshawCoords = buildDirectRoadPolyline(origin, destination, 0.0045);
-  const rickshawHazard = computeHazardImpact(rickshawCoords, hazards);
+  const rickshawHazard = computeHazardImpact(
+    rickshawCoords,
+    hazards,
+    meta.surfaceDelayBoost * (condition === 'rain' ? 1.2 : 1)
+  );
   const rickshawBaseMins = Math.round((roadKm / 17) * 60 + 4);
   const rickshawMins = Math.round(rickshawBaseMins * (1 + rickshawHazard.penaltyRatio));
-  const rickshawFare = calculateRickshawFare(roadKm);
+  const rickshawFare = calculateRickshawFare(
+    roadKm,
+    condition === 'rain' ? 1.25 : condition === 'rush' ? 1.12 : 1
+  );
   const rickshawOption: RouteOption = {
     id: 'opt-rickshaw',
     mode: 'Rickshaw',
     name: 'Auto Rickshaw / Bykea',
-    subtitle: 'Door-to-door · Subject to road traffic',
+    subtitle:
+      condition === 'rain'
+        ? 'Exposed to rain & waterlogged roads'
+        : 'Door-to-door · Subject to road traffic',
     estimatedMinutes: Math.max(9, rickshawMins),
     farePkrRange: rickshawFare,
     transfers: 0,
     delayStatus: rickshawHazard.delayStatus,
     coordinates: rickshawCoords,
     corridorIds: [],
+    stopIds: [origin.id, destination.id],
+    stopNames: [origin.name.split('(')[0].trim(), destination.name.split('(')[0].trim()],
     distanceKm: roadKm,
-    fareNote: 'Base PKR 100 + PKR 22–32/km',
+    fareNote:
+      condition === 'rain'
+        ? 'Base PKR 100 + PKR 22–32/km · Rain demand +25%'
+        : 'Base PKR 100 + PKR 22–32/km',
+    surgeLabel:
+      condition === 'rain' ? 'Rain +25%' : condition === 'rush' ? 'Peak +12%' : undefined,
+    reliabilityScore: condition === 'rain' ? 42 : 65,
   };
 
   // 4. Ride-Hail (Bike / Car)
   const rideCoords = buildDirectRoadPolyline(origin, destination, -0.0038);
-  const rideHazard = computeHazardImpact(rideCoords, hazards);
-  const { bikeFarePkr, carFarePkr } = calculateRideHailFares(roadKm);
-  const bikeMins = Math.max(6, Math.round((roadKm / 27) * 60 * (1 + rideHazard.penaltyRatio * 0.45) + 3));
-  const carMins = Math.max(8, Math.round((roadKm / 21) * 60 * (1 + rideHazard.penaltyRatio * 0.85) + 4));
+  const rideHazard = computeHazardImpact(rideCoords, hazards, meta.surfaceDelayBoost);
+  const { bikeFarePkr, carFarePkr } = calculateRideHailFares(roadKm, meta.surgeMultiplier);
+  const bikeMins = Math.max(
+    6,
+    Math.round((roadKm / 27) * 60 * (1 + rideHazard.penaltyRatio * 0.45) + 3)
+  );
+  const carMins = Math.max(
+    8,
+    Math.round((roadKm / 21) * 60 * (1 + rideHazard.penaltyRatio * 0.85) + 4)
+  );
   const rideOption: RouteOption = {
     id: 'opt-ridehail',
     mode: 'RideHail',
@@ -710,12 +809,23 @@ export function compareRoutes(
     estimatedMinutes: bikeMins,
     farePkrRange: [bikeFarePkr, carFarePkr],
     transfers: 0,
-    delayStatus: rideHazard.delayStatus === 'Delayed' ? 'Moderate Delay' : rideHazard.delayStatus,
+    delayStatus:
+      rideHazard.delayStatus === 'Delayed' && condition !== 'rain'
+        ? 'Moderate Delay'
+        : rideHazard.delayStatus,
     coordinates: rideCoords,
     badge: 'Fastest',
     corridorIds: [],
+    stopIds: [origin.id, destination.id],
+    stopNames: [origin.name.split('(')[0].trim(), destination.name.split('(')[0].trim()],
     distanceKm: roadKm,
-    fareNote: 'Bike ~PKR 20–26/km · Car ~PKR 48–62/km',
+    fareNote:
+      meta.surgeMultiplier > 1.05
+        ? `Surge ${meta.surgeMultiplier.toFixed(2)}× active · Bike & AC Car`
+        : 'Bike ~PKR 20–26/km · Car ~PKR 48–62/km',
+    surgeLabel:
+      meta.surgeMultiplier > 1.05 ? `${meta.surgeMultiplier.toFixed(2)}× Surge` : undefined,
+    reliabilityScore: condition === 'rain' ? 58 : 80,
     rideHailDetail: {
       bikeFarePkr,
       carFarePkr,
@@ -724,7 +834,6 @@ export function compareRoutes(
     },
   };
 
-  // Approximate CO2 saved by choosing BRT over a solo petrol car (~0.105 kg/km net savings)
   const co2SavedKg = Number(Math.max(0.2, roadKm * 0.105).toFixed(1));
 
   return {
@@ -736,5 +845,8 @@ export function compareRoutes(
     options: [brtOption, pbOption, rickshawOption, rideOption],
     activeHazardCount: hazards.length,
     nearHazards: roadHazard.nearHazards,
+    condition,
+    conditionNotice: meta.notice,
+    surgeMultiplier: meta.surgeMultiplier,
   };
 }

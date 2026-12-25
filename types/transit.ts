@@ -4,6 +4,7 @@ export type DelayStatus = 'On Time' | 'Moderate Delay' | 'Delayed';
 export type HazardCategory = 'Traffic' | 'Crowd' | 'Waterlogging' | 'Roadblock';
 export type HazardSeverity = 'Low' | 'Medium' | 'High';
 export type AiSource = 'gemini_live' | 'cached_preview';
+export type ConditionMode = 'night' | 'day' | 'rain' | 'rush';
 
 export interface TransitStop {
   id: string;
@@ -41,9 +42,13 @@ export interface RouteOption {
   subtitle: string;
   badge?: 'Best Value' | 'Fastest' | '0 Transfers' | 'Pink Bus Option';
   corridorIds: string[];
+  stopIds: string[];
+  stopNames: string[];
   frequencyLabel?: string;
   distanceKm: number;
   fareNote?: string;
+  surgeLabel?: string;
+  reliabilityScore?: number;
   rideHailDetail?: {
     bikeFarePkr: number;
     carFarePkr: number;
@@ -61,6 +66,9 @@ export interface RouteComparisonResult {
   options: RouteOption[];
   activeHazardCount: number;
   nearHazards: HazardReport[];
+  condition: ConditionMode;
+  conditionNotice?: string;
+  surgeMultiplier: number;
 }
 
 export interface HazardReport {
@@ -76,6 +84,31 @@ export interface HazardReport {
   photoThumbDataUrl?: string;
   aiSource?: AiSource;
   isSeeded?: boolean;
+  confirmations?: number;
+}
+
+export interface FavoriteRoute {
+  id: string;
+  originId: string;
+  destinationId: string;
+  routeId: string;
+  label: string;
+  savedAt: string;
+}
+
+export interface TripHistoryEntry {
+  id: string;
+  originName: string;
+  destinationName: string;
+  routeName: string;
+  mode: TransitMode;
+  durationMins: number;
+  farePkr: number;
+  savedPkr: number;
+  co2SavedKg: number;
+  distanceKm: number;
+  condition: ConditionMode;
+  completedAt: string;
 }
 
 export interface ChatMessage {
